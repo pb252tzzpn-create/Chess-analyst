@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17251f">
+<title>Шахматный аналитик</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{color-scheme:dark;--bg:#101915;--panel:#1b2922;--text:#f2f5ef;--muted:#aab8ae;--accent:#a6d7a1}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,sans-serif}
+main{max-width:620px;margin:auto;padding:22px 16px 40px}
+h1{font-size:27px;margin:8px 0 4px}.sub{color:var(--muted);font-size:14px;line-height:1.45}
+.panel{background:var(--panel);border:1px solid #34463b;border-radius:16px;padding:16px;margin-top:16px}
+label{display:block;font-weight:650;margin:12px 0 7px}
+textarea,input{width:100%;border:1px solid #52645a;background:#101915;color:var(--text);border-radius:10px;padding:12px;font:14px ui-monospace,monospace}
+textarea{min-height:100px;resize:vertical}
+button{border:0;border-radius:12px;padding:13px 15px;background:var(--accent);color:#142017;font-weight:750;font-size:15px;width:100%;margin-top:12px}
+button.secondary{background:#34463b;color:var(--text)}
+.notice{border-left:3px solid #d5b66b;padding:9px 11px;color:#e8d8ae;background:#302b1d;border-radius:7px;font-size:13px;line-height:1.45}
+#board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border:2px solid #6b796f;border-radius:5px;overflow:hidden;margin-top:12px}
+.square{display:grid;place-items:center;aspect-ratio:1;font-size:clamp(23px,8vw,42px);line-height:1}
+.light{background:#eee3c9;color:#171717}.dark{background:#76916f;color:#171717}
+#status{white-space:pre-wrap;color:var(--muted);font-size:14px;line-height:1.5;margin-top:12px}
+small{color:var(--muted);line-height:1.45;display:block;margin-top:10px}
+</style>
+</head>
+<body>
+<main>
+<h1>♟ Шахматный аналитик</h1>
+<div class="sub">Заготовка для iPhone · без нейросетей · анализ тренировочных и завершённых партий</div>
+<div class="panel">
+  <div class="notice">Это стартовый интерфейс, а не готовый движок: автоматическое распознавание скриншота и модуль Stockfish ещё не подключены. Страница не считывает экран Chess.com в фоне.</div>
+  <label for="fen">Позиция FEN</label>
+  <textarea id="fen" spellcheck="false">rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1</textarea>
+  <button id="show">Показать позицию</button>
+  <div id="board" aria-label="Шахматная доска"></div>
+  <div id="status">Вставь FEN и нажми «Показать позицию». Для анализа потребуется подключить совместимую классическую сборку Stockfish.</div>
+</div>
+<div class="panel">
+  <label for="pgn">Или вставь PGN завершённой партии</label>
+  <textarea id="pgn" placeholder='[Event "Casual"]&#10;1. e4 e5 2. Nf3 Nc6'></textarea>
+  <button class="secondary" id="pgnBtn">Проверить PGN</button>
+  <small>PGN-поле пока служит для подготовки входных данных; парсер и анализ партий нужно подключить в следующей сборке.</small>
+</div>
+<div class="panel">
+  <b>План следующего этапа</b>
+  <small>1. Подключить классический Stockfish WebAssembly (без NNUE).<br>2. Добавить проверенное распознавание доски из выбранного изображения.<br>3. Разместить приложение на HTTPS-хостинге и добавить на экран «Домой».<br>4. Настроить локальное хранение и офлайн-кэширование.</small>
+</div>
+</main>
+<script>
+const glyph={K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙",k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
+function render(){
+ const fen=document.querySelector('#fen').value.trim().split(/\s+/)[0];
+ const ranks=fen.split('/');
+ if(ranks.length!==8){document.querySelector('#status').textContent='Ошибка: FEN должен содержать 8 рядов.';return}
+ const cells=[];
+ for(const rank of ranks){
+  let row=[];
+  for(const c of rank){
+   if(/[1-8]/.test(c)){for(let i=0;i<Number(c);i++)row.push('.')}
+   else if(/[prnbqkPRNBQK]/.test(c))row.push(c);
+   else {document.querySelector('#status').textContent='Ошибка символа в FEN.';return}
+  }
+  if(row.length!==8){document.querySelector('#status').textContent='Ошибка: в каждом ряду должно быть 8 клеток.';return}
+  cells.push(...row);
+ }
+ const board=document.querySelector('#board');board.innerHTML='';
+ cells.forEach((p,i)=>{const s=document.createElement('div');s.className='square '+(((Math.floor(i/8)+i%8)%2===0)?'light':'dark');s.textContent=glyph[p]||'';board.appendChild(s)});
+ document.querySelector('#status').textContent='Позиция отображена. Движок ещё не подключён — лучший ход пока не рассчитывается.';
+}
+document.querySelector('#show').addEventListener('click',render);
+document.querySelector('#pgnBtn').addEventListener('click',()=>{document.querySelector('#status').textContent='PGN получен. Для воспроизведения ходов и расчёта вариантов требуется подключить шахматную библиотеку и Stockfish.'});
+render();
+</script>
+</body></html>

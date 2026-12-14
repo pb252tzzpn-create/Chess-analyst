@@ -1,0 +1,9 @@
+{
+  "name": "Шахматный аналитик",
+  "short_name": "Шахматный аналитик",
+  "lang": "ru",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#101915",
+  "theme_color": "#17251f"
+}
